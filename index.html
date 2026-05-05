@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Pressure Monitor</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+      color: #2d3748;
+    }
+
+    h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: #4a5568;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .container { max-width: 900px; margin: 0 auto; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* Form */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    label { display: block; font-size: 0.8rem; font-weight: 600; color: #718096; margin-bottom: 6px; }
+
+    input[type="number"], input[type="datetime-local"], input[type="text"] {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #e2e8f0;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.15s;
+      background: #f7fafc;
+    }
+
+    input:focus { outline: none; border-color: #667eea; background: #fff; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 24px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: #667eea; color: #fff; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-danger { background: #fc8181; color: #fff; font-size: 0.8rem; padding: 6px 12px; }
+    .btn-danger:hover { opacity: 0.85; }
+
+    /* Status badge */
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .badge-normal    { background: #c6f6d5; color: #276749; }
+    .badge-elevated  { background: #fefcbf; color: #744210; }
+    .badge-stage1    { background: #feebc8; color: #7b341e; }
+    .badge-stage2    { background: #fed7d7; color: #742a2a; }
+    .badge-crisis    { background: #9b2c2c; color: #fff; }
+
+    /* Stats row */
+    .stats { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 0; }
+    .stat-box {
+      flex: 1;
+      min-width: 120px;
+      background: #f7fafc;
+      border-radius: 10px;
+      padding: 16px;
+      text-align: center;
+    }
+    .stat-label { font-size: 0.75rem; color: #718096; font-weight: 600; text-transform: uppercase; }
+    .stat-value { font-size: 1.8rem; font-weight: 700; color: #2d3748; line-height: 1.2; }
+    .stat-sub   { font-size: 0.75rem; color: #a0aec0; }
+
+    /* Chart */
+    .chart-wrap { position: relative; height: 260px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th { text-align: left; padding: 10px 12px; color: #718096; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 2px solid #e2e8f0; }
+    td { padding: 10px 12px; border-bottom: 1px solid #f0f4f8; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f7fafc; }
+
+    .empty { text-align: center; color: #a0aec0; padding: 32px; font-size: 0.95rem; }
+
+    @media (max-width: 500px) {
+      .form-grid { grid-template-columns: 1fr 1fr; }
+      .stat-value { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>&#10084;&#65039; Blood Pressure Monitor</h1>
+
+  <!-- Log a reading -->
+  <div class="card">
+    <h2>Log a Reading</h2>
+    <div class="form-grid">
+      <div>
+        <label for="systolic">Systolic (mmHg)</label>
+        <input type="number" id="systolic" min="60" max="260" placeholder="120" />
+      </div>
+      <div>
+        <label for="diastolic">Diastolic (mmHg)</label>
+        <input type="number" id="diastolic" min="40" max="160" placeholder="80" />
+      </div>
+      <div>
+        <label for="pulse">Pulse (bpm)</label>
+        <input type="number" id="pulse" min="30" max="220" placeholder="72" />
+      </div>
+      <div>
+        <label for="datetime">Date &amp; Time</label>
+        <input type="datetime-local" id="datetime" />
+      </div>
+      <div style="grid-column: 1/-1">
+        <label for="notes">Notes (optional)</label>
+        <input type="text" id="notes" placeholder="e.g. after exercise, morning reading…" />
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="addReading()">+ Add Reading</button>
+    <span id="form-error" style="margin-left:12px;color:#e53e3e;font-size:0.85rem;"></span>
+  </div>
+
+  <!-- Summary -->
+  <div class="card" id="summary-card" style="display:none">
+    <h2>Latest Reading</h2>
+    <div class="stats" id="stats"></div>
+  </div>
+
+  <!-- Chart -->
+  <div class="card" id="chart-card" style="display:none">
+    <h2>Trend</h2>
+    <div class="chart-wrap">
+      <canvas id="bpChart"></canvas>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <h2>History</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date / Time</th>
+            <th>Systolic</th>
+            <th>Diastolic</th>
+            <th>Pulse</th>
+            <th>Status</th>
+            <th>Notes</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+      <div id="empty-msg" class="empty">No readings yet. Add your first reading above.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORAGE_KEY = 'bp_readings';
+  let chart = null;
+
+  function classify(sys, dia) {
+    if (sys > 180 || dia > 120) return { label: 'Hypertensive Crisis', cls: 'badge-crisis' };
+    if (sys >= 140 || dia >= 90)  return { label: 'High — Stage 2',     cls: 'badge-stage2' };
+    if (sys >= 130 || dia >= 80)  return { label: 'High — Stage 1',     cls: 'badge-stage1' };
+    if (sys >= 120 && dia < 80)   return { label: 'Elevated',           cls: 'badge-elevated' };
+    return                               { label: 'Normal',             cls: 'badge-normal' };
+  }
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function save(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+
+  function addReading() {
+    const sys  = parseInt(document.getElementById('systolic').value);
+    const dia  = parseInt(document.getElementById('diastolic').value);
+    const pulse= parseInt(document.getElementById('pulse').value);
+    const dt   = document.getElementById('datetime').value;
+    const notes= document.getElementById('notes').value.trim();
+    const err  = document.getElementById('form-error');
+
+    if (!sys || !dia || sys < 60 || sys > 260 || dia < 40 || dia > 160) {
+      err.textContent = 'Please enter valid systolic (60–260) and diastolic (40–160) values.';
+      return;
+    }
+    err.textContent = '';
+
+    const reading = { id: Date.now(), sys, dia, pulse: isNaN(pulse) ? null : pulse, dt: dt || new Date().toISOString(), notes };
+    const data = load();
+    data.unshift(reading);
+    save(data);
+    render();
+
+    // Clear inputs
+    ['systolic','diastolic','pulse','notes'].forEach(id => document.getElementById(id).value = '');
+  }
+
+  function deleteReading(id) {
+    const data = load().filter(r => r.id !== id);
+    save(data);
+    render();
+  }
+
+  function render() {
+    const data = load();
+    const body = document.getElementById('history-body');
+    const empty = document.getElementById('empty-msg');
+
+    body.innerHTML = '';
+
+    if (data.length === 0) {
+      empty.style.display = 'block';
+      document.getElementById('summary-card').style.display = 'none';
+      document.getElementById('chart-card').style.display = 'none';
+      if (chart) { chart.destroy(); chart = null; }
+      return;
+    }
+
+    empty.style.display = 'none';
+    document.getElementById('summary-card').style.display = 'block';
+    if (data.length > 1) document.getElementById('chart-card').style.display = 'block';
+
+    // Latest summary
+    const latest = data[0];
+    const cat = classify(latest.sys, latest.dia);
+    document.getElementById('stats').innerHTML = `
+      <div class="stat-box">
+        <div class="stat-label">Systolic</div>
+        <div class="stat-value">${latest.sys}</div>
+        <div class="stat-sub">mmHg</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Diastolic</div>
+        <div class="stat-value">${latest.dia}</div>
+        <div class="stat-sub">mmHg</div>
+      </div>
+      ${latest.pulse ? `<div class="stat-box">
+        <div class="stat-label">Pulse</div>
+        <div class="stat-value">${latest.pulse}</div>
+        <div class="stat-sub">bpm</div>
+      </div>` : ''}
+      <div class="stat-box" style="justify-content:center;display:flex;flex-direction:column;align-items:center">
+        <div class="stat-label">Status</div>
+        <div style="margin-top:8px"><span class="badge ${cat.cls}">${cat.label}</span></div>
+      </div>
+    `;
+
+    // Table rows
+    data.forEach(r => {
+      const c = classify(r.sys, r.dia);
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${fmtDate(r.dt)}</td>
+        <td><strong>${r.sys}</strong></td>
+        <td><strong>${r.dia}</strong></td>
+        <td>${r.pulse ?? '—'}</td>
+        <td><span class="badge ${c.cls}">${c.label}</span></td>
+        <td style="color:#718096;font-size:0.85rem">${r.notes || ''}</td>
+        <td><button class="btn btn-danger" onclick="deleteReading(${r.id})">Delete</button></td>
+      `;
+      body.appendChild(tr);
+    });
+
+    // Chart — show up to 30 most recent in chronological order
+    const chartData = [...data].reverse().slice(-30);
+    const labels = chartData.map(r => fmtDate(r.dt));
+    const sysVals = chartData.map(r => r.sys);
+    const diaVals = chartData.map(r => r.dia);
+    const pulseVals = chartData.map(r => r.pulse);
+
+    if (chart) chart.destroy();
+    chart = new Chart(document.getElementById('bpChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: 'Systolic', data: sysVals, borderColor: '#e53e3e', backgroundColor: 'rgba(229,62,62,0.08)', tension: 0.3, pointRadius: 4 },
+          { label: 'Diastolic', data: diaVals, borderColor: '#667eea', backgroundColor: 'rgba(102,126,234,0.08)', tension: 0.3, pointRadius: 4 },
+          { label: 'Pulse', data: pulseVals, borderColor: '#48bb78', backgroundColor: 'rgba(72,187,120,0.08)', tension: 0.3, pointRadius: 4, borderDash: [4,4] }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { position: 'top' } },
+        scales: {
+          x: { ticks: { maxTicksLimit: 8, maxRotation: 30 } },
+          y: { beginAtZero: false, suggestedMin: 50, suggestedMax: 180 }
+        }
+      }
+    });
+  }
+
+  // Set datetime input to now on load
+  function setDefaultDatetime() {
+    const now = new Date();
+    now.setSeconds(0, 0);
+    document.getElementById('datetime').value = now.toISOString().slice(0, 16);
+  }
+
+  // Allow Enter key to submit
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && ['systolic','diastolic','pulse','datetime','notes'].includes(e.target.id)) {
+      addReading();
+    }
+  });
+
+  setDefaultDatetime();
+  render();
+</script>
+</body>
+</html>
